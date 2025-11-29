@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mission Control</title>
+  <style>
+    :root {
+      --bg: #111827;          /* slate-900 */
+      --card-bg: #1f2937;     /* slate-800 */
+      --border: #374151;      /* slate-700 */
+      --text: #f9fafb;        /* slate-50 */
+      --accent: #38bdf8;      /* sky-400 */
+      --accent-2: #10b981;    /* emerald-500 */
+      --shadow: rgba(56, 189, 248, 0.25);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, “Helvetica Neue”, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 1rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    header h1 { font-size: 2rem; }
+    header p { color: #9ca3af; }
+
+    #stats {
+      display: flex;
+      justify-content: center;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .stat-box {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.75rem 1.25rem;
+      text-align: center;
+      min-width: 100px;
+    }
+    .stat-box .number {
+      display: block;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .stat-box .label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #9ca3af;
+    }
+
+    #controls {
+      max-width: 900px;
+      margin: 0 auto 1.5rem;
+    }
+    #search {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1rem;
+      margin-bottom: 0.75rem;
+    }
+    #filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      justify-content: center;
+    }
+    #filters button {
+      padding: 0.5rem 1rem;
+      border: none;
+      border-radius: 9999px;
+      background: var(--card-bg);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+    #filters button:active { transform: scale(0.96); }
+    #filters button.active { background: var(--accent); color: var(--bg); }
+
+    #apps {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      transition: transform 0.2s, box-shadow 0.2s;
+      display: flex;
+      flex-direction: column;
+    }
+    .card:hover { transform: translateY(-4px); box-shadow: 0 4px 20px var(--shadow); }
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+    .card-header .icon { font-size: 2rem; }
+    .card-header h3 { font-size: 1.1rem; font-weight: 700; }
+    .card-body { margin-bottom: 0.75rem; }
+    .tag {
+      display: inline-block;
+      padding: 0.25rem 0.6rem;
+      border-radius: 9999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-right: 0.5rem;
+    }
+    .tag.type { background: var(--accent); color: var(--bg); }
+    .tag.platform { background: var(--accent-2); color: var(--bg); }
+    .card-footer { margin-top: auto; display: flex; gap: 0.5rem; }
+    .card-footer button {
+      flex: 1;
+      padding: 0.5rem;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: var(--bg);
+      cursor: pointer;
+      font-weight: 700;
+      transition: transform 0.1s;
+    }
+    .card-footer button:active { transform: scale(0.95); }
+    .card-footer button.copy { background: #6b7280; color: var(--text); }
+
+    #addAppBtn {
+      position: fixed;
+      bottom: 1rem;
+      right: 1rem;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: none;
+      background: var(--accent);
+      color: var(--bg);
+      font-size: 1.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      transition: transform 0.15s;
+    }
+    #addAppBtn:active { transform: scale(0.9); }
+
+    @media (min-width: 600px) {
+      header h1 { font-size: 2.5rem; }
+      #apps { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🚀 Mission Control</h1>
+    <p>Your living product shelf – launch any app instantly</p>
+  </header>
+
+  <section id="stats" aria-label="Statistics"></section>
+
+  <section id="controls" aria-label="Search and filters">
+    <input type="search" id="search" placeholder="Search apps by name..." autocomplete="off" />
+    <div id="filters"></div>
+  </section>
+
+  <main id="apps" aria-live="polite"></main>
+
+  <button id="addAppBtn" title="Add a new app">+</button>
+
+  <script>
+    // ──────────────────────────────────────────────────────────────
+    // 1️⃣ Define your apps here (or use the UI to add them)
+    // ──────────────────────────────────────────────────────────────
+    const defaultAppData = [
+      { type: "App", platform: "github pages", name: "Discover Quran", link: "https://yabaggi.github.io/DiscoverQuran/" },
+      { type: "Raw", platform: "github pages", name: "Raw Data", link: "https://yabaggi.github.io/Rawdata/" },
+      { type: "App", platform: "github pages", name: "PWA Converter", link: "https://yabaggi.github.io/Web2PWA/" },
+      { type: "App", platform: "vercel", name: "Books Store", link: "https://books-store-new.vercel.app/" },
+      { type: "Api", platform: "vercel", name: "Gif Generator", link: "https://gifgener8.vercel.app/" }
+    ];
+
+    // ──────────────────────────────────────────────────────────────
+    // 2️⃣ State & icons
+    // ──────────────────────────────────────────────────────────────
+    const platformIcon = {
+      "github pages": "📦",
+      "vercel": "⚡",
+      "netlify": "🔸",
+      "firebase": "🔥"
+    };
+    const typeIcon = {
+      "app": "📱",
+      "api": "🔌",
+      "raw": "📄"
+    };
+
+    // Load from localStorage or seed defaults
+    let appData = JSON.parse(localStorage.getItem("missionControlApps"));
+    if (!appData || !appData.length) {
+      appData = defaultAppData;
+      localStorage.setItem("missionControlApps", JSON.stringify(appData));
+    }
+
+    // ──────────────────────────────────────────────────────────────
+    // 3️⃣ Selectors & utilities
+    // ──────────────────────────────────────────────────────────────
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+    function saveData() {
+      localStorage.setItem("missionControlApps", JSON.stringify(appData));
+    }
+
+    function slug(text) {
+      return text.toLowerCase().replace(/\s+/g, "-");
+    }
+
+    function copyToClipboard(text) {
+      navigator.clipboard.writeText(text).catch(() => {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+      });
+    }
+
+    // ──────────────────────────────────────────────────────────────
+    // 4️⃣ Rendering
+    // ──────────────────────────────────────────────────────────────
+    function renderStats() {
+      const platforms = new Set(appData.map(a => a.platform));
+      const types = new Set(appData.map(a => a.type));
+      $("#stats").innerHTML = `
+        <div class="stat-box"><span class="number">${appData.length}</span><span class="label">Apps</span></div>
+        <div class="stat-box"><span class="number">${platforms.size}</span><span class="label">Platforms</span></div>
+        <div class="stat-box"><span class="number">${types.size}</span><span class="label">Types</span></div>
+      `;
+    }
+
+    function renderFilters() {
+      const types = new Set(appData.map(a => a.type));
+      const platforms = new Set(appData.map(a => a.platform));
+      const container = $("#filters");
+      container.innerHTML = "";
+
+      // Clear button
+      const clearBtn = document.createElement("button");
+      clearBtn.textContent = "Clear Filters";
+      clearBtn.title = "Show all apps";
+      clearBtn.classList.toggle("active", !activeFilter);
+      clearBtn.onclick = () => { activeFilter = null; $("#search").value = ""; render(); };
+      container.appendChild(clearBtn);
+
+      // Type buttons
+      types.forEach(t => {
+        const btn = document.createElement("button");
+        btn.textContent = `${typeIcon[slug(t)] || "📦"} ${t}`;
+        btn.onclick = () => { activeFilter = { key: "type", value: t }; render(); };
+        btn.classList.toggle("active", activeFilter?.key === "type" && activeFilter?.value === t);
+        container.appendChild(btn);
+      });
+
+      // Platform buttons
+      platforms.forEach(p => {
+        const btn = document.createElement("button");
+        btn.textContent = `${platformIcon[p] || "🌐"} ${p}`;
+        btn.onclick = () => { activeFilter = { key: "platform", value: p }; render(); };
+        btn.classList.toggle("active", activeFilter?.key === "platform" && activeFilter?.value === p);
+        container.appendChild(btn);
+      });
+    }
+
+    let activeFilter = null;
+
+    function render() {
+      const searchTerm = $("#search").value.toLowerCase();
+      const filtered = appData.filter(app => {
+        const matchesSearch = app.name.toLowerCase().includes(searchTerm);
+        const matchesFilter = !activeFilter || app[activeFilter.key].toLowerCase() === activeFilter.value.toLowerCase();
+        return matchesSearch && matchesFilter;
+      });
+
+      const grid = $("#apps");
+      grid.innerHTML = "";
+
+      if (!filtered.length) {
+        grid.innerHTML = `<p style="text-align:center;color:#9ca3af;grid-column:1/-1;">No apps match your search.</p>`;
+        return;
+      }
+
+      filtered.forEach((app, idx) => {
+        const card = document.createElement("article");
+        card.className = "card";
+        card.setAttribute("data-type", slug(app.type));
+        card.setAttribute("data-platform", slug(app.platform));
+
+        const icon = platformIcon[app.platform] || "🌐";
+        const typeEmoji = typeIcon[slug(app.type)] || "📦";
+
+        card.innerHTML = `
+          <div class="card-header">
+            <span class="icon">${icon}</span>
+            <h3>${app.name}</h3>
+          </div>
+          <div class="card-body">
+            <span class="tag type">${typeEmoji} ${app.type}</span>
+            <span class="tag platform">${app.platform}</span>
+          </div>
+          <div class="card-footer">
+            <button class="launch" aria-label="Launch ${app.name}">Launch</button>
+            <button class="copy" aria-label="Copy link to ${app.name}">Copy</button>
+          </div>
+        `;
+
+        // Launch button
+        card.querySelector(".launch").onclick = () => {
+          window.open(app.link, "_blank", "noopener,noreferrer");
+        };
+        // Copy button
+        card.querySelector(".copy").onclick = () => {
+          copyToClipboard(app.link);
+          const btn = card.querySelector(".copy");
+          const original = btn.textContent;
+          btn.textContent = "Copied!";
+          setTimeout(() => { btn.textContent = original; }, 1500);
+        };
+
+        grid.appendChild(card);
+      });
+    }
+
+    // ──────────────────────────────────────────────────────────────
+    // 5️⃣ Event listeners
+    // ──────────────────────────────────────────────────────────────
+    $("#search").addEventListener("input", render);
+    $("#addAppBtn").onclick = () => {
+      const name = prompt("App name:");
+      if (!name) return;
+      const link = prompt("URL (with https://):");
+      if (!link) return;
+      const type = prompt("Type (App, Api, Raw, etc):", "App") || "App";
+      const platform = prompt("Platform (github pages, vercel, etc):", "github pages") || "github pages";
+      appData.push({ name, link, type, platform });
+      saveData();
+      render();
+      renderFilters();
+      renderStats();
+    };
+
+    // ──────────────────────────────────────────────────────────────
+    // 6️⃣ Initial render
+    // ──────────────────────────────────────────────────────────────
+    renderStats();
+    renderFilters();
+    render();
+  </script>
+</body>
+</html>
